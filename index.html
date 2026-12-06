@@ -1,0 +1,404 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<meta name="description" content="Вымышленный сканер курсовых работ со случайными демонстрационными показателями.">
+<title>NOX SCAN — сканер курсовых работ</title>
+<style>
+  :root {
+    color-scheme: dark;
+    --canvas: #09070e;
+    --text: #f5f0ff;
+    --muted: #b1a6c1;
+    --soft: #9c8eb3;
+    --line: #2a2038;
+    --purple: #c2a0ff;
+    --violet: #9c55ff;
+    --mint: #78ebcd;
+    --pink: #f5aaf1;
+    --mono: ui-monospace, SFMono-Regular, Consolas, monospace;
+  }
+  *, *::before, *::after { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body { margin: 0; background: var(--canvas); color: var(--text); font: 1rem/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  [hidden] { display: none !important; }
+  button, a { -webkit-tap-highlight-color: transparent; }
+  button { font: inherit; }
+  button:focus-visible, a:focus-visible { outline: 2px solid #e1ccff; outline-offset: 5px; }
+  svg.icon { width: 1.25rem; height: 1.25rem; display: block; flex: none; fill: none; stroke: currentColor; stroke-width: 1.65; stroke-linecap: round; stroke-linejoin: round; }
+  .wrap { width: min(74rem, calc(100% - 5rem)); margin-inline: auto; }
+  .topbar { position: relative; z-index: 1; background: #0c0912e8; border-bottom: 1px solid #ffffff0f; }
+  .topbar .wrap { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; min-height: 4.65rem; }
+  .brand { display: inline-flex; align-items: center; gap: .75rem; width: fit-content; color: var(--text); text-decoration: none; }
+  .brand-mark { width: 2.2rem; height: 2.2rem; display: grid; place-items: center; border: 1px solid #8756ca; color: #e6d3ff; border-radius: .62rem; background: linear-gradient(145deg,#6038a1,#301d48 74%); box-shadow: inset 0 1px #e4c4ff30, 0 0 1.4rem #9853ff20; }
+  .wordmark { font: 800 1rem/1 var(--mono); letter-spacing: .13em; white-space: nowrap; }
+  .wordmark span { color: #b783ff; }
+  .topnav { display: flex; gap: 1.65rem; }
+  .topnav a { font-size: .88rem; text-decoration: none; color: var(--muted); transition: color .2s; }
+  .topnav a:hover { color: #ead9ff; }
+  .emblem { justify-self: end; display: grid; place-items: center; width: 2.5rem; height: 2.5rem; border-radius: .65rem; border: 1px solid #392950; background: #191023; color: #b780ff; }
+  .emblem svg { width: 1.46rem; height: 1.46rem; fill: currentColor; }
+  .surface { position: relative; overflow: clip; isolation: isolate; min-height: calc(100svh - 4.65rem); }
+  .surface::before, .surface::after { content: ""; pointer-events: none; position: absolute; z-index: -1; inset: 0; }
+  .surface::before { background: radial-gradient(ellipse 42rem 30rem at 44% 0, #42166d57, transparent), radial-gradient(ellipse 32rem 35rem at 100% 29%, #2b15515c, transparent); }
+  .surface::after { background-image: linear-gradient(#a588e013 1px, transparent 1px), linear-gradient(90deg, #a588e013 1px, transparent 1px); background-size: 4rem 4rem; mask-image: radial-gradient(ellipse 75% 30rem at 54% 5%, black, transparent); }
+  .hero { padding: 3.65rem 0 2.35rem; animation: enter .55s ease both; }
+  h1 { margin: .85rem 0 .65rem; font-size: clamp(2.45rem, 5.35vw, 4.85rem); font-weight: 780; letter-spacing: -.075em; line-height: 1.045; }
+  h1 span { color: #c89eff; background: linear-gradient(107deg,#ead8ff 0%,#bb84ff 72%,#a05aff 100%); background-clip: text; -webkit-text-fill-color: transparent; }
+  .hero p { color: var(--muted); font-size: clamp(1rem, 1.4vw, 1.11rem); margin: 0; max-width: 42rem; }
+  .workspace { display: grid; grid-template-columns: 1fr .87fr; gap: 1rem; scroll-margin-top: 1rem; animation: enter .65s .08s ease both; }
+  .panel { position: relative; min-width: 0; padding: 1.25rem; border: 1px solid var(--line); border-radius: 1.1rem; background: linear-gradient(135deg,#181022,#120d1b 65%); box-shadow: inset 0 1px #ffffff08, 0 12px 36px #00000030; }
+  .panel-head { display: flex; justify-content: space-between; align-items: center; gap: .6rem; margin-bottom: 1rem; }
+  .panel h2, .section-head h2 { margin: 0; font-size: 1.15rem; line-height: 1.2; letter-spacing: -.025em; }
+  .panel-kicker { color: var(--soft); font: .73rem var(--mono); white-space: nowrap; }
+  .drop { min-height: 14.15rem; display: grid; align-content: center; align-items: center; justify-items: center; gap: .35rem; padding: .85rem; text-align: center; border: 1px dashed #654487; border-radius: .79rem; background: radial-gradient(ellipse at 50% 34%,#30194188,#1b1225 74%); transition: background .2s, border-color .2s, box-shadow .2s; }
+  .drop.is-over { border-color: #dbb8ff; background: #34204d; box-shadow: inset 0 0 1.5rem #9956f759; }
+  .upload-symbol { display: grid; place-items: center; width: 3.15rem; height: 3.15rem; margin-bottom: .35rem; background: #312145; border: 1px solid #64458b; border-radius: .8rem; color: #d3b6ff; box-shadow: 0 0 1.25rem #b267ff20; }
+  .upload-symbol .icon { width: 1.45rem; height: 1.45rem; }
+  .drop strong { font-size: .97rem; }
+  .drop small { color: var(--soft); font-size: .84rem; }
+  .primary { display: inline-flex; align-items: center; justify-content: center; gap: .44rem; min-height: 2.55rem; margin-top: .55rem; padding: .45rem .95rem; border: 1px solid #c191ff; border-radius: .57rem; color: #fff; background: linear-gradient(112deg,#8644df,#672dc0); box-shadow: inset 0 1px #ffecff42, 0 .25rem 1rem #751cff48; cursor: pointer; font-size: .89rem; font-weight: 720; transition: background .2s, box-shadow .2s, transform .2s; }
+  .primary:hover { background: linear-gradient(112deg,#9b56f2,#7838d5); box-shadow: inset 0 1px #ffecff42, 0 .3rem 1.2rem #8e3cff66; transform: translateY(-1px); }
+  .primary:active { transform: translateY(1px); }
+  .primary .icon, .panel-foot .icon { width: 1rem; height: 1rem; }
+  .panel-foot { display: flex; justify-content: space-between; align-items: center; gap: .7rem; margin-top: .9rem; min-height: 1.6rem; }
+  .privacy, .secondary { display: inline-flex; align-items: center; gap: .4rem; color: var(--muted); font-size: .81rem; }
+  .privacy .icon { color: #a590c1; }
+  .secondary { background: transparent; border: 0; padding: .22rem .1rem; color: #d9baff; cursor: pointer; border-radius: .2rem; text-align: right; transition: color .2s; }
+  .secondary:hover { color: #f6e5ff; }
+  .secondary:disabled { opacity: .68; cursor: wait; }
+  .error { margin: .55rem 0 0; color: #ffb5d2; font-size: .86rem; }
+  .console { background: linear-gradient(145deg,#1d122d,#120d1a 72%); display: flex; flex-direction: column; }
+  .status { display: inline-flex; align-items: center; gap: .42rem; padding: .25rem .55rem; border: 1px solid #533675; border-radius: 10rem; background: #241735; color: #d9bfff; font: .72rem/1.5 var(--mono); white-space: nowrap; }
+  .status::before { content: ""; width: .38rem; height: .38rem; border-radius: 50%; background: #ac76f6; box-shadow: 0 0 .5rem #b16bffb5; flex: none; }
+  .console[data-phase="running"] .status::before { animation: blink .72s ease-in-out infinite alternate; }
+  .console[data-phase="done"] .status { color: var(--mint); background: #102721; border-color: #275b4f; }
+  .console[data-phase="done"] .status::before { background: var(--mint); box-shadow: 0 0 .5rem #78ebcd99; }
+  .telemetry { display: grid; place-items: center; position: relative; isolation: isolate; flex: 1; min-height: 12.15rem; margin: 0; border-radius: .76rem; overflow: hidden; border: 1px solid #332445; background: radial-gradient(ellipse at center,#37195b 0%,#20132f 45%,#120d1b 90%); }
+  .telemetry::before { content: ""; position: absolute; inset: 0; z-index: -1; background-image: linear-gradient(#b582ff1b 1px,transparent 1px),linear-gradient(90deg,#b582ff1b 1px, transparent 1px); background-size: 1.3rem 1.3rem; background-position: center; mask-image: radial-gradient(ellipse 68% 88%, black, transparent); }
+  .bracket { position: absolute; width: 1rem; height: 1rem; opacity: .72; border: solid #aa72eb; }
+  .bracket.tl { top: .65rem; left: .65rem; border-width: 1px 0 0 1px; border-top-left-radius: .2rem; }
+  .bracket.tr { top: .65rem; right: .65rem; border-width: 1px 1px 0 0; border-top-right-radius: .2rem; }
+  .bracket.bl { bottom: .65rem; left: .65rem; border-width: 0 0 1px 1px; border-bottom-left-radius: .2rem; }
+  .bracket.br { bottom: .65rem; right: .65rem; border-width: 0 1px 1px 0; border-bottom-right-radius: .2rem; }
+  .radar { position: relative; display: grid; place-items: center; width: 10.1rem; aspect-ratio: 1; }
+  .radar::before, .radar::after { content: ""; position: absolute; z-index: -1; background: #b784fb6b; }
+  .radar::before { width: 133%; height: 1px; mask-image: linear-gradient(90deg,transparent 0%,black 13%,black 87%,transparent); }
+  .radar::after { width: 1px; height: 111%; mask-image: linear-gradient(transparent,black 15%,black 85%,transparent); }
+  .ring { position: absolute; aspect-ratio: 1; border-radius: 50%; border: 1px solid #9863df78; }
+  .ring.outer { width: 100%; border-color: #9d68dc9c; }
+  .ring.middle { width: 78%; border-style: dashed; border-color: #c08cf28f; }
+  .ring.inner { width: 55%; border-color: #9863dfa6; box-shadow: inset 0 0 1.25rem #9d5cf657; }
+  .sweep { position: absolute; inset: 1px; border-radius: 50%; background: conic-gradient(from 25deg, transparent 70%, #b776ff40 96%, #d2a3ffb0 99.35%, transparent 100%); opacity: .62; animation: rotate 9s linear infinite; }
+  .console[data-phase="running"] .sweep { opacity: 1; animation-duration: 1.3s; }
+  .console[data-phase="done"] .sweep { opacity: .28; }
+  .radar-core { z-index: 1; display: grid; place-items: center; width: 3.1rem; aspect-ratio: 1; border: 1px solid #d6afffa3; border-radius: .85rem; background: linear-gradient(145deg,#603795,#29153f); color: #eee0ff; box-shadow: 0 0 1.5rem #b06bfe89, inset 0 1px #fff3; }
+  .radar-core .icon { width: 1.52rem; height: 1.52rem; }
+  .console[data-phase="done"] .radar-core { color: #bbffe8; background: #18382e; border-color: #7de8c888; box-shadow: 0 0 1.5rem #7de8c84a; }
+  .point { position: absolute; width: .33rem; height: .33rem; border-radius: 50%; background: #dec1ff; box-shadow: 0 0 .65rem .13rem #bd7eff; }
+  .p1 { top: 21%; right: 12%; }
+  .p2 { bottom: 17%; left: 17%; }
+  .console-info { display: grid; gap: .45rem; margin-top: .65rem; }
+  .progress { height: .22rem; background: #332541; border-radius: .3rem; overflow: hidden; }
+  .progress span { display: block; width: var(--progress,0%); height: 100%; background: linear-gradient(90deg,#8e43ee,#d2a8ff); transition: width .17s linear; }
+  .console[data-phase="done"] .progress span { background: linear-gradient(90deg,#6e3fc0,#75ebcc); }
+  .console-caption { display: flex; justify-content: space-between; gap: .65rem; align-items: baseline; color: var(--muted); font: .74rem/1.4 var(--mono); }
+  .console-caption .filename { min-width: 0; overflow-wrap: anywhere; }
+  #percent { color: #d1a8ff; white-space: nowrap; }
+  .metrics { padding: 2rem 0 2.8rem; scroll-margin-top: 1.25rem; animation: enter .65s .13s ease both; }
+  .section-head { display: flex; align-items: center; justify-content: space-between; gap: .8rem; margin-bottom: .9rem; }
+  .metric-grid { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: .8rem; }
+  .metric { --tone: var(--purple); min-width: 0; padding: .84rem 1rem .92rem; border: 1px solid var(--line); border-radius: .82rem; background: linear-gradient(125deg,#181120,#120d1a); }
+  .metric.mint { --tone: var(--mint); }
+  .metric.pink { --tone: var(--pink); }
+  .metric h3 { display: flex; gap: .48rem; align-items: center; margin: 0 0 .36rem; font-size: .9rem; font-weight: 580; color: #ded3ec; }
+  .metric h3 .icon { width: 1rem; height: 1rem; color: var(--tone); }
+  .metric-output { display: flex; align-items: baseline; gap: .08rem; min-height: 2.1rem; }
+  .metric-value { font: 720 1.65rem/1 var(--mono); color: var(--tone); letter-spacing: -.05em; }
+  .metric-unit { color: var(--soft); font: .79rem var(--mono); }
+  .metric-track { height: .19rem; border-radius: .3rem; overflow: hidden; background: #30243d; }
+  .metric-track span { display: block; height: 100%; width: var(--score,0%); border-radius: inherit; background: var(--tone); transition: width .65s cubic-bezier(.16,1,.3,1); }
+  .metric-grid.ready .metric { border-color: #49365b; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  @keyframes enter { from { opacity: 0; transform: translateY(.6rem); } to { opacity: 1; transform: translateY(0); } }
+  @keyframes rotate { to { transform: rotate(360deg); } }
+  @keyframes blink { from { opacity: .45; } to { opacity: 1; } }
+  @media (max-width: 760px) {
+    .wrap { width: calc(100% - 2rem); }
+    .topbar .wrap { min-height: 3.85rem; }
+    .topnav { gap: .85rem; }
+    .hero { padding: 2.5rem 0 1.65rem; }
+    .workspace { grid-template-columns: 1fr; }
+    .metric-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  }
+  @media (max-width: 400px) {
+    .topbar .wrap { grid-template-columns: 1fr auto; }
+    .topnav { display: none; }
+    .panel { padding: .95rem; }
+    .panel-foot { flex-wrap: wrap; }
+    .metric { padding-inline: .65rem; }
+    .metric h3 { font-size: .82rem; gap: .31rem; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+  }
+</style>
+</head>
+<body>
+<svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-scan" viewBox="0 0 24 24"><path d="M4 9V5a1 1 0 0 1 1-1h4m6 0h4a1 1 0 0 1 1 1v4m0 6v4a1 1 0 0 1-1 1h-4m-6 0H5a1 1 0 0 1-1-1v-4M7 12h10"/><path d="M12 9v6"/></symbol>
+  <symbol id="i-upload" viewBox="0 0 24 24"><path d="M13 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-9Zm0 0v7h7M12 18v-6m-2.5 2.5 2.5-2.5 2.5 2.5"/></symbol>
+  <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 4v3"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="m8 5 11 7-11 7z"/></symbol>
+  <symbol id="i-repeat" viewBox="0 0 24 24"><path d="M20 5v5h-5m5 0a8 8 0 1 0 .2 5"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></symbol>
+  <symbol id="i-gem" viewBox="0 0 24 24"><path d="m3 9 4-5h10l4 5-9 11L3 9Zm0 0h18m-12 0 3 11 3-11"/></symbol>
+  <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.5"/><path d="M5 20v-1a7 7 0 0 1 14 0v1"/></symbol>
+  <symbol id="i-chip" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/><rect x="10" y="10" width="4" height="4" rx=".5"/><path d="M9 3v3m6-3v3m-6 12v3m6-3v3M3 9h3m-3 6h3m12-6h3m-3 6h3"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></symbol>
+  <symbol id="i-quote" viewBox="0 0 24 24"><path d="M4 14h6v5H4zm10 0h6v5h-6zM4 14c0-4 2-7 6-8m4 8c0-4 2-7 6-8"/></symbol>
+  <symbol id="i-list" viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/></symbol>
+</svg>
+<header class="topbar" id="top">
+  <div class="wrap">
+    <a class="brand" href="#top" aria-label="NOX SCAN — в начало">
+      <span class="brand-mark"><svg class="icon" aria-hidden="true"><use href="#i-scan"/></svg></span>
+      <span class="wordmark">NOX<span> SCAN</span></span>
+    </a>
+    <nav class="topnav" aria-label="Разделы сайта">
+      <a href="#scanner">Сканер</a><a href="#report">Показатели</a>
+    </nav>
+    <span class="emblem" title="Эмблема десептиконов">
+      <svg viewBox="0 0 80 78" role="img" aria-label="Эмблема десептиконов">
+        <path d="M3 3 22 17 20 34 8 28Zm74 0L58 17l2 17 12-6ZM25 20l15 7 15-7 3 19-9 3-9-5-9 5-9-3Z"/>
+        <path d="m9 32 20 13-9 3-8-4 3 12 13 13 2-12 7-6-4-7 7-4 7 4-4 7 7 6 2 12 13-13 3-12-8 4-9-3 20-13-3 24-15 17-11 3-11-3L12 56Zm27 29-3 10 7 3 7-3-3-10-4-4Z" fill-rule="evenodd"/>
+      </svg>
+    </span>
+  </div>
+</header>
+<div class="surface">
+  <main class="wrap">
+    <section class="hero" aria-labelledby="page-title">
+      <h1 id="page-title">Сканер <span>курсовых работ</span></h1>
+      <p>Выберите документ, чтобы увидеть, как выглядит отчёт об оригинальности, авторском стиле и структуре работы.</p>
+    </section>
+
+    <section class="workspace" id="scanner" aria-label="Сканер">
+      <article class="panel">
+        <div class="panel-head"><h2>Загрузка документа</h2><span class="panel-kicker">DOC / PDF</span></div>
+        <div class="drop" id="drop">
+          <span class="upload-symbol"><svg class="icon" aria-hidden="true"><use href="#i-upload"/></svg></span>
+          <strong>Перетащите файл сюда</strong>
+          <small id="formats">DOCX, DOC, PDF, TXT, RTF, ODT или PAGES</small>
+          <input type="file" id="file" accept=".docx,.doc,.pdf,.txt,.rtf,.odt,.pages" hidden>
+          <button type="button" class="primary" id="choose" aria-describedby="formats"><svg class="icon" aria-hidden="true"><use href="#i-folder"/></svg>Выбрать файл</button>
+        </div>
+        <div class="panel-foot">
+          <span class="privacy"><svg class="icon" aria-hidden="true"><use href="#i-lock"/></svg>Файл остаётся на устройстве</span>
+          <button type="button" class="secondary" id="sample"><svg class="icon" aria-hidden="true"><use href="#i-play"/></svg>Пример отчёта</button>
+        </div>
+        <p id="error" class="error" role="alert" hidden></p>
+      </article>
+
+      <article class="panel console" id="console" data-phase="idle">
+        <div class="panel-head"><h2>Ход проверки</h2><span class="status" id="status" role="status">Ожидание файла</span></div>
+        <figure class="telemetry" aria-label="Анимация сканера">
+          <span class="bracket tl"></span><span class="bracket tr"></span><span class="bracket bl"></span><span class="bracket br"></span>
+          <div class="radar" aria-hidden="true">
+            <span class="ring outer"></span><span class="ring middle"></span><span class="ring inner"></span>
+            <span class="sweep"></span><span class="point p1"></span><span class="point p2"></span>
+            <span class="radar-core"><svg class="icon"><use href="#i-scan" id="radar-icon"/></svg></span>
+          </div>
+        </figure>
+        <div class="console-info">
+          <div class="progress" id="progress" role="progressbar" aria-label="Ход демонстрации" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span></span></div>
+          <div class="console-caption"><span class="filename" id="filename">Документ не выбран</span><span id="percent" aria-hidden="true">0%</span></div>
+        </div>
+      </article>
+    </section>
+
+    <section class="metrics" id="report" aria-labelledby="report-title">
+      <div class="section-head">
+        <h2 id="report-title">Отчёт</h2>
+        <button type="button" class="secondary" id="repeat" hidden><svg class="icon" aria-hidden="true"><use href="#i-repeat"/></svg>Повторить</button>
+      </div>
+      <div class="metric-grid" id="metrics"></div>
+      <p class="sr" id="announcement" role="status"></p>
+    </section>
+  </main>
+</div>
+
+<template id="metric-template">
+  <article class="metric">
+    <h3><svg class="icon" aria-hidden="true"><use/></svg><span></span></h3>
+    <div class="metric-output"><span class="metric-value">—</span><span class="metric-unit" aria-hidden="true">%</span></div>
+    <div class="metric-track" aria-hidden="true"><span></span></div>
+  </article>
+</template>
+<script>
+  const byId = (id) => document.getElementById(id);
+  const input = byId('file');
+  const drop = byId('drop');
+  const choose = byId('choose');
+  const sample = byId('sample');
+  const repeat = byId('repeat');
+  const error = byId('error');
+  const panel = byId('console');
+  const status = byId('status');
+  const progress = byId('progress');
+  const percent = byId('percent');
+  const filename = byId('filename');
+  const radarIcon = byId('radar-icon');
+  const grid = byId('metrics');
+  const announcement = byId('announcement');
+  const allowed = new Set(['docx', 'doc', 'pdf', 'txt', 'rtf', 'odt', 'pages']);
+  const definitions = [
+    { key: 'originality', label: 'Оригинальность', icon: 'gem', tone: 'mint' },
+    { key: 'humanity', label: 'Человечность текста', icon: 'user', tone: 'mint' },
+    { key: 'ai', label: 'Признаки ИИ', icon: 'chip', tone: 'pink' },
+    { key: 'matches', label: 'Совпадения', icon: 'copy', tone: 'violet' },
+    { key: 'citations', label: 'Цитирование', icon: 'quote', tone: 'violet' },
+    { key: 'structure', label: 'Структура работы', icon: 'list', tone: 'violet' },
+  ];
+
+  const metrics = definitions.map(({ key, label, icon, tone }) => {
+    const card = byId('metric-template').content.firstElementChild.cloneNode(true);
+    card.classList.add(tone);
+    card.querySelector('use').setAttribute('href', '#i-' + icon);
+    card.querySelector('h3 span').textContent = label;
+    grid.append(card);
+    return { key, label, card, value: card.querySelector('.metric-value') };
+  });
+
+  function pick(options) {
+    return options[Math.floor(Math.random() * options.length)];
+  }
+
+  function range(min, max) {
+    return Array.from({ length: max - min + 1 }, (_, index) => min + index);
+  }
+
+  const textProfiles = range(91, 97).flatMap((originality) =>
+    range(1, 3).map((matches) => ({ originality, matches, citations: 100 - originality - matches }))
+  ).filter(({ citations }) => citations >= 2);
+
+  let previousResult;
+  function generateScores() {
+    const profile = pick(textProfiles.filter(({ originality, matches, citations }) =>
+      !previousResult || (originality !== previousResult.originality &&
+        matches !== previousResult.matches && citations !== previousResult.citations)
+    ));
+    const humanity = pick(range(94, 99).filter((value) => value !== previousResult?.humanity));
+    const structure = pick(range(93, 100).filter((value) => value !== previousResult?.structure));
+    return { ...profile, humanity, ai: 100 - humanity, structure };
+  }
+
+  function renderScores(result) {
+    grid.classList.toggle('ready', Boolean(result));
+    for (const { key, card, value } of metrics) {
+      value.textContent = result ? result[key] : '—';
+      value.setAttribute('aria-label', result ? result[key] + ' процентов' : 'Нет данных');
+      card.style.setProperty('--score', result ? result[key] + '%' : '0%');
+    }
+  }
+
+  function showProgress(value) {
+    progress.setAttribute('aria-valuenow', String(value));
+    progress.style.setProperty('--progress', value + '%');
+    percent.textContent = value + '%';
+  }
+
+  let selectedName;
+  let frame;
+  function runDemo(name) {
+    cancelAnimationFrame(frame);
+    selectedName = name;
+    error.hidden = true;
+    repeat.hidden = true;
+    sample.disabled = true;
+    filename.textContent = name;
+    panel.dataset.phase = 'running';
+    status.textContent = 'Сканирование';
+    radarIcon.setAttribute('href', '#i-scan');
+    announcement.textContent = '';
+    renderScores();
+    showProgress(0);
+
+    const started = performance.now();
+    const duration = matchMedia('(prefers-reduced-motion: reduce)').matches ? 450 : 1700;
+    function tick(now) {
+      const elapsed = Math.min(1, (now - started) / duration);
+      showProgress(Math.floor(elapsed * 100));
+      if (elapsed < 1) {
+        frame = requestAnimationFrame(tick);
+        return;
+      }
+
+      previousResult = generateScores();
+      renderScores(previousResult);
+      panel.dataset.phase = 'done';
+      status.textContent = 'Отчёт готов';
+      radarIcon.setAttribute('href', '#i-check');
+      repeat.hidden = false;
+      sample.disabled = false;
+      announcement.textContent = 'Отчёт готов. ' + metrics
+        .map(({ key, label }) => label + ' — ' + previousResult[key] + '%.')
+        .join(' ');
+    }
+    frame = requestAnimationFrame(tick);
+  }
+
+  function acceptFiles(files) {
+    if (!files.length) return;
+    if (files.length > 1) {
+      error.textContent = 'Выберите один документ.';
+    } else {
+      const file = files[0];
+      const dot = file.name.lastIndexOf('.');
+      const extension = dot > 0 ? file.name.slice(dot + 1).toLowerCase() : '';
+      if (!allowed.has(extension)) {
+        error.textContent = 'Формат файла не поддерживается. Выберите DOCX, DOC, PDF, TXT, RTF, ODT или PAGES.';
+      } else if (file.size === 0) {
+        error.textContent = 'Файл пуст. Выберите другой документ.';
+      } else {
+        runDemo(file.name);
+        return;
+      }
+    }
+    error.hidden = false;
+  }
+
+  choose.addEventListener('click', () => input.click());
+  input.addEventListener('change', () => {
+    acceptFiles(input.files);
+    input.value = '';
+  });
+  sample.addEventListener('click', () => runDemo('Курсовая работа — пример.docx'));
+  repeat.addEventListener('click', () => runDemo(selectedName));
+
+  drop.addEventListener('dragover', (event) => {
+    if (!event.dataTransfer.types.includes('Files')) return;
+    event.preventDefault();
+    event.dataTransfer.dropEffect = 'copy';
+    drop.classList.add('is-over');
+  });
+  drop.addEventListener('dragleave', (event) => {
+    if (!drop.contains(event.relatedTarget)) drop.classList.remove('is-over');
+  });
+  drop.addEventListener('drop', (event) => {
+    event.preventDefault();
+    drop.classList.remove('is-over');
+    acceptFiles(event.dataTransfer.files);
+  });
+  window.addEventListener('dragover', (event) => {
+    if (event.dataTransfer.types.includes('Files')) event.preventDefault();
+  });
+  window.addEventListener('drop', (event) => {
+    if (event.dataTransfer.types.includes('Files')) event.preventDefault();
+  });
+</script>
+</body>
+</html>
